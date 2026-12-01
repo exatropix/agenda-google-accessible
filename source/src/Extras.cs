@@ -435,7 +435,8 @@ Ctrl+Maj+V : rejoindre la visioconférence (Google Meet, Zoom, Teams).
 Pour Zoom, l'agenda propose d'ouvrir la réunion avec sa télécommande (micro, caméra, main levée, état
 du micro annoncé, enregistrement de la réunion, quitter) ou dans Zoom seulement. Télécommande aussi dans le menu Rendez-vous,
 dans le menu Démarrer (« Télécommande Zoom accessible ») et par un raccourci global au choix :
-elle permet aussi de rejoindre une réunion sans rendez-vous, avec son lien ou son numéro.
+elle permet aussi de rejoindre une réunion sans rendez-vous, avec son lien ou son numéro,
+de créer une réunion (neuve, avec un nouveau numéro, ou votre salle personnelle Zoom) et de copier le lien d'invitation.
 Deux raccourcis globaux, à choisir dans Préférences, coupent ou rétablissent le micro et la caméra de Zoom
 depuis n'importe où.
 
@@ -497,7 +498,7 @@ Le guide complet, avec la préparation de l'accès Google, est dans le fichier L
 
         /// <summary>Guide court fourni avec une version distribuée (sans les étapes Google Cloud).</summary>
         public const string UserGuide =
-@"AGENDA GOOGLE ACCESSIBLE - Version 1.7.7
+@"AGENDA GOOGLE ACCESSIBLE - Version 1.7.9
 Par Luc Rasschaert (Exatropic)
 
 Gérez votre agenda Google au clavier, avec NVDA ou JAWS : rendez-vous, alarmes,

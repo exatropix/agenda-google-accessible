@@ -236,6 +236,8 @@ namespace AgendaAccessible
 Alt+A : couper ou rétablir le micro
 Alt+V : couper ou rétablir la caméra
 Alt+Y : lever ou baisser la main
+Alt+I : ouvrir la fenêtre d'invitation
+Alt+Maj+I : copier le lien d'invitation
 Alt+R : démarrer ou arrêter l'enregistrement sur l'ordinateur
 Alt+P : mettre en pause ou reprendre l'enregistrement
 Alt+H : afficher ou masquer la discussion
@@ -280,6 +282,10 @@ Dans Zoom, Paramètres, Raccourcis clavier, on peut aussi rendre Alt+A et Alt+V 
             status = new Label { AutoSize = true, MaximumSize = new Size(420, 0), Text = "Pendant une réunion Zoom, ces boutons pilotent Zoom. Revenez ici avec Alt+Tab." };
             panel.Controls.Add(status);
             panel.Controls.Add(Ui.MakeButton("&Rejoindre une réunion (lien ou numéro)…", (s, e) => JoinMeeting()));
+            panel.Controls.Add(Ui.MakeButton("Créer une réunion &neuve (nouveau numéro à chaque fois)", (s, e) => StartNewMeeting()));
+            panel.Controls.Add(Ui.MakeButton("Créer une réunion : &démarrer ma salle personnelle", (s, e) => StartPersonalMeeting()));
+            panel.Controls.Add(Ui.MakeButton("Copier le lien d'&invitation", (s, e) => CopyInvitation()));
+            panel.Controls.Add(Ui.MakeButton("Changer le &lien de ma salle personnelle…", (s, e) => AskPersonalLink()));
             panel.Controls.Add(Ui.MakeButton("&Micro : couper ou rétablir", (s, e) => Zoom.Toggle(false)));
             panel.Controls.Add(Ui.MakeButton("&Caméra : couper ou rétablir", (s, e) => Zoom.Toggle(true)));
             panel.Controls.Add(Ui.MakeButton("Lever ou baisser la &main", (s, e) => Do("%y", "Main levée ou baissée.")));
@@ -317,6 +323,99 @@ Dans Zoom, Paramètres, Raccourcis clavier, on peut aussi rendre Alt+A et Alt+V 
                 Speech.Say("Zoom s'ouvre. Revenez à la télécommande avec Alt+Tab.");
             }
             catch (Exception ex) { Ui.Error(this, "Impossible d'ouvrir Zoom (est-il installé ?) : " + ex.Message); }
+        }
+
+        /// <summary>Lien de la salle de réunion personnelle de l'utilisateur, mémorisé dans les réglages ; vide s'il n'est pas encore connu.</summary>
+        static string PersonalLink
+        {
+            get { return Settings.Get("zoom_salle", "") ?? ""; }
+            set { Settings.Set("zoom_salle", value); }
+        }
+
+        /// <summary>Demande le lien de la salle personnelle et le mémorise. Renvoie faux si l'utilisateur renonce ou si le lien est invalide.</summary>
+        bool AskPersonalLink()
+        {
+            string text;
+            using (var d = new InputDialog("Ma salle de réunion personnelle Zoom",
+                "Collez ici (Ctrl+V) le lien de votre salle personnelle. Vous le trouvez dans Zoom, onglet Réunions, « Salle personnelle », bouton « Copier l'invitation », "
+                + "ou sur zoom.us, page Profil, « ID de réunion personnelle ». Il ressemble à https://zoom.us/j/1234567890?pwd=… "
+                + "L'agenda le garde : cette question n'est posée qu'une fois.",
+                "&Lien de ma salle personnelle :", PersonalLink))
+            {
+                if (d.ShowDialog(this) != DialogResult.OK) return false;
+                text = d.Value.Trim();
+            }
+            // Une invitation complète peut avoir été collée : on en retient le lien.
+            var m = Regex.Match(text, @"https://[A-Za-z0-9.-]*zoom\.us/\S+");
+            if (m.Success) text = m.Value.TrimEnd('.', ',', ';', ')');
+            if (!Zoom.IsZoomLink(text) || Zoom.ToAppLink(text) == null)
+            {
+                Ui.Error(this, "Ce n'est pas un lien de réunion Zoom. Il doit ressembler à https://zoom.us/j/1234567890");
+                return false;
+            }
+            PersonalLink = text;
+            Speech.Say("Lien de la salle personnelle mémorisé.");
+            return true;
+        }
+
+        /// <summary>« Créer une réunion » : ouvre la salle personnelle dans Zoom. Connecté à son compte, l'utilisateur en est l'organisateur,
+        /// la réunion démarre donc aussitôt ; les invités la rejoignent avec ce même lien.</summary>
+        void StartPersonalMeeting()
+        {
+            if (Zoom.MeetingWindow() != IntPtr.Zero) { Speech.Say("Une réunion Zoom est déjà ouverte. Quittez-la avant d'en démarrer une autre."); return; }
+            if (PersonalLink.Length == 0 && !AskPersonalLink()) return;
+            try
+            {
+                if (!Zoom.Open(PersonalLink)) { Ui.Info(this, "L'application Zoom n'est pas installée : la réunion s'ouvre dans le navigateur, sans la télécommande."); return; }
+                Speech.Say("Zoom démarre votre réunion. Pour inviter quelqu'un, revenez ici avec Alt+Tab et copiez le lien d'invitation.");
+            }
+            catch (Exception ex) { Ui.Error(this, "Impossible d'ouvrir Zoom (est-il installé ?) : " + ex.Message); }
+        }
+
+        /// <summary>« Créer une réunion neuve » : demande à Zoom une réunion immédiate. L'adresse zoom.us/start/videomeeting
+        /// s'ouvre dans le navigateur, connecté au compte Zoom, qui passe la main à l'application. Le numéro est nouveau à chaque fois
+        /// tant que le réglage Zoom « Utiliser l'ID de réunion personnelle pour démarrer une réunion instantanée » est désactivé.</summary>
+        void StartNewMeeting()
+        {
+            if (Zoom.MeetingWindow() != IntPtr.Zero) { Speech.Say("Une réunion Zoom est déjà ouverte. Quittez-la avant d'en démarrer une autre."); return; }
+            try
+            {
+                System.Diagnostics.Process.Start("https://zoom.us/start/videomeeting");
+                Speech.Say("Le navigateur demande à Zoom une réunion neuve. S'il demande d'ouvrir Zoom, acceptez. "
+                    + "Quand la réunion est ouverte, revenez ici avec Alt+Tab et copiez le lien d'invitation.");
+            }
+            catch (Exception ex) { Ui.Error(this, "Impossible d'ouvrir le navigateur : " + ex.Message); }
+        }
+
+        /// <summary>Copie le lien d'invitation : celui de la réunion en cours (Alt+Maj+I dans Zoom), sinon celui de la salle personnelle.</summary>
+        void CopyInvitation()
+        {
+            if (Zoom.MeetingWindow() == IntPtr.Zero)
+            {
+                if (PersonalLink.Length == 0) { Speech.Say("Aucune réunion Zoom ouverte, et le lien de votre salle personnelle n'est pas encore connu."); return; }
+                try { Clipboard.SetText(PersonalLink); Speech.Say("Lien de votre salle personnelle copié. Collez-le dans un message avec Ctrl+V."); }
+                catch (Exception ex) { Ui.Error(this, "Impossible de copier le lien : " + ex.Message); }
+                return;
+            }
+            string before = null;
+            try { before = Clipboard.ContainsText() ? Clipboard.GetText() : ""; } catch { }
+            if (!Zoom.Send("%+i", false)) { Speech.Say("Aucune réunion Zoom ouverte."); return; }
+            var timer = new System.Windows.Forms.Timer { Interval = 800 };
+            timer.Tick += (s, e) =>
+            {
+                timer.Stop(); timer.Dispose();
+                string now = null;
+                try { now = Clipboard.ContainsText() ? Clipboard.GetText() : ""; } catch { }
+                if (now != null && now.Contains("zoom.us/") && now != before) Speech.Say("Lien d'invitation copié. Collez-le dans un message avec Ctrl+V.");
+                else if (now != null && now.Contains("zoom.us/")) Speech.Say("Le lien d'invitation est dans le presse-papiers. Collez-le avec Ctrl+V.");
+                else if (PersonalLink.Length > 0)
+                {
+                    try { Clipboard.SetText(PersonalLink); Speech.Say("Zoom n'a pas copié le lien de cette réunion. Le lien de votre salle personnelle est copié à la place."); }
+                    catch { Speech.Say("Le lien d'invitation n'a pas pu être copié."); }
+                }
+                else Speech.Say("Le lien d'invitation n'a pas pu être copié. Dans Zoom, essayez Alt+I pour ouvrir la fenêtre d'invitation.");
+            };
+            timer.Start();
         }
 
         void Do(string keys, string done)
