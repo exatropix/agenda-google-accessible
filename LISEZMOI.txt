@@ -1,4 +1,4 @@
-﻿AGENDA GOOGLE ACCESSIBLE - Version 1.7.7
+﻿AGENDA GOOGLE ACCESSIBLE - Version 1.7.9
 Par Luc Rasschaert (Exatropic)
 
 Application Windows pour gérer votre agenda Google au clavier, avec NVDA ou JAWS :
@@ -8,6 +8,26 @@ Application Windows pour gérer votre agenda Google au clavier, avec NVDA ou JAW
 - voir qui a accès à un agenda et retirer un accès ;
 - ajouter à votre liste un agenda qu'une autre personne vous a partagé ;
 - créer un nouvel agenda (par exemple un agenda familial à partager).
+
+
+NOUVEAU EN VERSION 1.7.9
+
+- Télécommande Zoom, « Créer une réunion neuve (nouveau numéro à chaque fois) » : démarre une réunion immédiate
+  qui n'est pas votre salle personnelle. Le navigateur s'ouvre un instant et passe la main à Zoom : acceptez
+  s'il demande d'ouvrir Zoom. Il faut être connecté à son compte sur zoom.us dans le navigateur.
+  Ensuite, « Copier le lien d'invitation » donne le lien à envoyer.
+- Le numéro est nouveau à chaque fois si, sur zoom.us, Paramètres, Réunion, le réglage « Utiliser l'ID de réunion
+  personnelle (PMI) pour démarrer une réunion instantanée » est désactivé.
+
+
+NOUVEAU EN VERSION 1.7.8
+
+- Télécommande Zoom, « Créer une réunion : démarrer ma salle personnelle » : ouvre votre salle de réunion
+  personnelle Zoom, dont vous êtes l'organisateur. La première fois, l'agenda demande le lien de cette salle
+  (Zoom, onglet Réunions, « Salle personnelle », « Copier l'invitation ») et le garde.
+- « Copier le lien d'invitation » : copie le lien de la réunion en cours, ou celui de votre salle personnelle,
+  pour le coller dans un message.
+- « Changer le lien de ma salle personnelle ».
 
 
 NOUVEAU EN VERSION 1.7.7
